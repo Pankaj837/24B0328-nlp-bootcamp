@@ -1,0 +1,8 @@
+{
+  "val_ndcg10_random": 0.8589289202752577,
+  "val_ndcg10_hard": 0.8820381515937481,
+  "train_ndcg10_hard": 0.9463244911080718,
+  "overfit_gap_hard": 0.06428633951432372,
+  "n_random_examples": 440,
+  "n_hard_examples": 440
+}

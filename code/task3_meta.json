@@ -1,0 +1,7 @@
+{
+  "best_dense_for_hybrid": "general",
+  "hybrid_method": "weighted score interpolation (alpha=0.3, minmax-normalized)",
+  "best_system_for_rerank": "hybrid",
+  "best_system_val_ndcg10": 0.8717909477625511,
+  "rerank_k": 10
+}

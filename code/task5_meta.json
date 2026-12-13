@@ -1,0 +1,15 @@
+{
+  "retriever_used": "ft_hard",
+  "threshold": 0.6,
+  "val_f1": 0.5692883895131086,
+  "n_val_errors": 68,
+  "error_category_counts": {
+    "entity_mismatch": 18,
+    "numerical": 19,
+    "other": 13,
+    "negation": 4,
+    "needs_multiple_docs": 11,
+    "retrieval_miss": 3
+  },
+  "retrieval_miss_fraction": 0.04411764705882353
+}

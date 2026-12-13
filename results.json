@@ -1,0 +1,57 @@
+{
+  "name": "Pankaj Gurjar",
+  "roll_no": "24b0328",
+  "seed": 42,
+  "gpu_used": "NVIDIA GeForce RTX 3050 (6GB)",
+  "task1": {
+    "bm25_settings": "rank_bm25 BM25Okapi, k1=0.9, b=0.5 (grid search over k1 in [0.9,1.2,1.5,1.8,2.0], b in [0.3,0.5,0.65,0.75,0.9] on val nDCG@10); index = title + abstract sentences, lowercase alnum tokenization",
+    "val_ndcg10": 0.8419
+  },
+  "task2": {
+    "general_model": "sentence-transformers/all-mpnet-base-v2",
+    "scientific_model": "sentence-transformers/allenai-specter",
+    "val_ndcg10_general": 0.8295501822683728,
+    "val_ndcg10_scientific": 0.693020185457258,
+    "index_time_sec": {
+      "general": 380.4316596984863,
+      "scientific": 439.9556794166565
+    },
+    "query_latency_ms": {
+      "general": 26.751537343640347,
+      "scientific": 20.925418639079833
+    },
+    "memory_mb": {
+      "general": 1364.3623046875,
+      "scientific": 1038.5732421875
+    }
+  },
+  "task3": {
+    "hybrid_method": "weighted score interpolation (alpha=0.3, minmax-normalized)",
+    "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "rerank_top_k": 10,
+    "val_ndcg10_hybrid": 0.8717909477625511,
+    "val_ndcg10_rerank": 0.8817641589278302,
+    "rerank_query_latency_ms": 156.0244663262073
+  },
+  "task4": {
+    "base_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "val_ndcg10_random_negatives": 0.8589289202752577,
+    "val_ndcg10_hard_negatives": 0.8820381515937481
+  },
+  "task5": {
+    "retriever_used": "ft_hard",
+    "nli_model": "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli",
+    "zero_shot_or_finetuned": "fine-tuned",
+    "val_f1": 0.5692883895131086
+  },
+  "report_q1": {
+    "bm25_wins": [
+      1156,
+      61
+    ],
+    "general_wins": [
+      1246,
+      55
+    ]
+  }
+}
