@@ -1,5 +1,6 @@
 [tool.ruff]
 line-length = 140
+lint.select = ["E4", "E7", "E9", "F"]
 lint.ignore = ["E741"]  # the name l, used for label
 
 [tool.pytest.ini_options]
