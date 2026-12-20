@@ -1,0 +1,6 @@
+[tool.ruff]
+line-length = 140
+lint.ignore = ["E741"]  # the name l, used for label
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

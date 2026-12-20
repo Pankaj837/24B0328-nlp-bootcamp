@@ -57,7 +57,7 @@ def run_model(tag, model_name, corpus, doc_ids, val_claims, eval_claims):
         latencies = []
         for c in claims:
             t1 = time.time()
-            q_emb = model.encode([c["claim"]], convert_to_numpy=True, normalize_embeddings=True)
+            q_emb = model.encode([c["claim"]], convert_to_numpy=True, normalize_embeddings=True)  # noqa: F821
             scores = doc_emb @ q_emb[0]
             latencies.append((time.time() - t1) * 1000)
             top_idx = np.argsort(-scores)[:100]

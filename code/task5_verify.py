@@ -77,6 +77,11 @@ def load_all_caches():
     return caches
 
 
+def ranked_ids(run):
+    """{claim_id: [doc_id, ...]} from a cached run. task2_cache.json stores [doc_id, score] pairs, the others plain ids."""
+    return {int(cid): [d[0] if isinstance(d, list) else d for d in docs] for cid, docs in run.items()}
+
+
 def pick_best_retriever(rj, caches):
     """Returns (name, val_run{int cid -> [doc_ids]}, eval_run{...})"""
     scored = []
@@ -98,8 +103,7 @@ def pick_best_retriever(rj, caches):
     if not scored:
         raise RuntimeError("No retriever runs found in caches — run tasks 1-4 first.")
     name, score, val_run_raw, eval_run_raw = max(scored, key=lambda x: x[1])
-    val_run = {int(cid): docs for cid, docs in val_run_raw.items()}
-    eval_run = {int(cid): docs for cid, docs in eval_run_raw.items()}
+    val_run, eval_run = ranked_ids(val_run_raw), ranked_ids(eval_run_raw)
     print(f"Best retriever for verification: {name} (val_ndcg10={score:.4f})")
     return name, val_run, eval_run
 
@@ -311,7 +315,6 @@ def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
     # zero-shot base model just to read off this checkpoint's label index mapping
-    base_tokenizer = AutoTokenizer.from_pretrained(NLI_MODEL)
     base_model = AutoModelForSequenceClassification.from_pretrained(NLI_MODEL)
     id2label = {int(k): v.lower() for k, v in base_model.config.id2label.items()}
     entail_idx = [i for i, l in id2label.items() if "entail" in l][0]

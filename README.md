@@ -15,6 +15,10 @@ generative LLMs.
 | 4 | Bi-encoder fine-tuned on the training claims: random / hard negatives | 0.859 / 0.882 |
 | 5 | Fine-tuned NLI model for claim verification | F1 0.569 |
 
+The BM25 settings, the fusion weight, the reranking depth and the verification threshold were chosen on these same 162
+validation claims, so the scores are slightly optimistic. The last two retrieval systems (both 0.882) are tied. The
+predictions for the 300 evaluation claims are included but not scored, because the bootcamp data has no answers for them.
+
 `report.md` discusses where each method wins or fails, and `results.json` holds every number, including
 index time, query latency and memory.
 
@@ -23,6 +27,7 @@ index time, query latency and memory.
 ```
 code/          one script per task, plus shared data, metric and TREC helpers in code/common/
 predictions/   TREC run files for every retrieval system and the verification outputs
+tests/         metric checks by hand, and checks that the saved runs, caches and results agree (`pytest`)
 results.json   all metrics
 report.md      written answers
 ```
