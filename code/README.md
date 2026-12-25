@@ -45,7 +45,10 @@ Run them in order — each later task reads cache files (`code/task*_cache.json`
 
 ## Outputs
 - `predictions/*.trec`, `predictions/t5_*.csv` — required submission files.
-- `results.json` (project root) — filled in automatically by each script.
+- `results.json` (project root) — Tasks 2-5 fill in their own entries. `task1_bm25.py` writes its
+  tuned k1/b and val scores to `code/task1_bm25_params.json` instead; the `task1` entry (and
+  `report_q1`) in `results.json` is not written by any script, and Task 3 reads
+  `task1.val_ndcg10` from it.
 - `code/task*_meta.json` / `code/task*_cache.json` — intermediate artifacts (method choices,
   tuning sweeps, cached top-100 lists) consumed by downstream tasks; not required for grading.
 
@@ -62,7 +65,8 @@ out of the box: it confidently labels unrelated claim/sentence pairs "contradict
 `task5_verify.py` fixes this by fine-tuning the classifier on `train_claims.jsonl`'s
 sentence-level evidence before using it (`results.json` records `zero_shot_or_finetuned:
 "fine-tuned"`). This takes a few extra minutes over a pure zero-shot run but raised val F1 from
-0.22 to 0.56 — see `report.md` for the full writeup.
+0.22 to 0.57 (`results.json` holds the fine-tuned 0.569; the zero-shot 0.22 is from an earlier
+run and is not saved in the repo).
 
 ## Validation (internal)
 `code/common/metrics.py` implements nDCG@10 / Recall@100 / MRR over `data/val_claims.jsonl` gold
