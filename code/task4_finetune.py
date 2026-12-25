@@ -2,7 +2,8 @@
 
 Fine-tunes `all-MiniLM-L6-v2` on train_claims twice with MultipleNegativesRankingLoss:
   (a) random negatives (random corpus docs, not the claim's gold docs)
-  (b) hard negatives (top-ranked-but-wrong docs mined from Task 1 BM25 + Task 2 dense systems)
+  (b) hard negatives (the top 5 non-gold docs in Task 1 BM25's top 30; the Task 2 dense candidates
+      come after them in the pool, so they are only used if 26+ of BM25's top 30 are gold)
 
 Writes predictions/t4_random.trec and predictions/t4_hard.trec (eval claims), and records
 val nDCG@10 for both into results.json (watches for overfitting via a held-out check against

@@ -28,7 +28,9 @@ top-10, versus near-zero added latency for fusion.
 
 ## Q3. Did hard negatives help? Overfitting?
 
-Yes, clearly: hard negatives mined from our own Task 1/2 systems reached val nDCG@10=0.8820
+Yes, clearly: hard negatives mined with our Task 1 BM25 system (the top 5 non-gold docs in
+its top 30; the Task 2 dense candidates queued behind them are only reached if 26+ of those
+30 are gold) reached val nDCG@10=0.8820
 versus 0.8589 for random negatives (+0.023) — hard negatives force the model to separate
 topically-similar-but-wrong abstracts, which random sampling rarely surfaces. This model is
 now our single best retriever overall, edging out even the reranked hybrid (0.8818). We saw
