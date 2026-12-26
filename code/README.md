@@ -74,6 +74,7 @@ evidence (doc-level), used by every task script to report `val_ndcg10` etc. and 
 system at each stage, per the problem statement's selection rule.
 
 ## Format check
+`check_format.py` came with the bootcamp's problem files and is not in this repo; with it in the repo root:
 ```bash
 python check_format.py .
 ```
