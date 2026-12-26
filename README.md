@@ -9,18 +9,19 @@ generative LLMs.
 
 | Task | Method | Score |
 |---|---|---|
-| 1 | BM25 with tuned k1 and b | nDCG@10 0.842 |
+| 1 | BM25, k1 and b grid-searched (best k1 = 0.9, the smallest value tried) | nDCG@10 0.842 |
 | 2 | Dense retrieval: general bi-encoder / scientific bi-encoder | 0.830 / 0.693 |
 | 3 | Hybrid BM25 + dense fusion, then cross-encoder reranking of the top 10 | 0.872, then 0.882 |
-| 4 | Bi-encoder fine-tuned on the training claims: random / hard negatives | 0.859 / 0.882 |
+| 4 | Bi-encoder fine-tuned on the training claims: 1 random / 5 hard negatives per example | 0.859 / 0.882 |
 | 5 | Fine-tuned NLI model for claim verification | F1 0.569 |
 
 The BM25 settings, the fusion weight, the reranking depth and the verification threshold were chosen on these same 162
 validation claims, so the scores are slightly optimistic. The last two retrieval systems (both 0.882) are tied. The
 predictions for the 300 evaluation claims are included but not scored, because the bootcamp data has no answers for them.
 
-`report.md` discusses where each method wins or fails, and `results.json` holds every number, including
-index time, query latency and memory.
+`report.md` discusses where each method wins or fails. `results.json` holds the scores above, plus index time,
+query latency and memory; the chosen settings and the error counts are in `code/task1_bm25_params.json` and
+`code/task*_meta.json`.
 
 ## Layout
 
@@ -28,7 +29,7 @@ index time, query latency and memory.
 code/          one script per task, plus shared data, metric and TREC helpers in code/common/
 predictions/   TREC run files for every retrieval system and the verification outputs
 tests/         metric checks by hand, and checks that the saved runs, caches and results agree (`pytest`)
-results.json   all metrics
+results.json   the main metrics
 report.md      written answers
 ```
 

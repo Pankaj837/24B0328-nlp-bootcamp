@@ -1,6 +1,9 @@
 # Report
 
-All analysis below is on the **validation** claims. Numbers are also recorded in `results.json`.
+All analysis below is on the **validation** claims. The overall scores are also recorded in
+`results.json` or `code/task*_meta.json`. The Q1 per-claim scores come from the validation run
+files, the RRF score in Q2 (0.8559) appeared only in the run's console output, and the Q4
+abstention counts are counted from the files in `predictions/`.
 
 ## Q1. BM25 vs t2_general: two wins each way, and why
 
@@ -19,39 +22,60 @@ finds the abstract while lexical overlap is too sparse for BM25.
 
 ## Q2. Largest Task 3 gain and its latency cost
 
-The **hybrid fusion** step gave the larger gain: val nDCG@10 rose from BM25's 0.8419 to
-0.8718 (+0.0299), essentially free in latency since it just combines scores already
-computed by BM25 and the dense model (weighted interpolation, alpha=0.3, minmax-normalized,
-beat reciprocal rank fusion 0.8718 vs 0.8559). **Reranking** added a smaller further gain
-(0.8718 → 0.8818, +0.0100) but at a real cost: 156ms/query for the cross-encoder over the
-top-10, versus near-zero added latency for fusion.
+The **hybrid fusion** step gave the larger gain: val nDCG@10 rose from BM25's 0.8419 to 0.8718
+(+0.0299), using weighted interpolation (alpha=0.3, minmax-normalized), which beat reciprocal
+rank fusion (0.8718 vs 0.8559). Combining the two score lists is cheap, but compared with BM25
+alone, fusion also needs the dense model's query encoding and search, about 27ms/query for the
+general model (Task 2's `query_latency_ms`); the combination step itself was not timed.
+**Reranking** added a smaller further gain (0.8718 → 0.8818, +0.0100) at a higher cost:
+156ms/query for the cross-encoder over the top-10. That figure is probably too high: k=10 was
+the first setting timed, right after the cross-encoder was loaded and with no untimed warm-up
+call, so the first queries include start-up cost. The steady-state cost was not measured.
 
 ## Q3. Did hard negatives help? Overfitting?
 
-Yes, clearly: hard negatives mined with our Task 1 BM25 system (the top 5 non-gold docs in
-its top 30; the Task 2 dense candidates queued behind them are only reached if 26+ of those
-30 are gold) reached val nDCG@10=0.8820
-versus 0.8589 for random negatives (+0.023) — hard negatives force the model to separate
-topically-similar-but-wrong abstracts, which random sampling rarely surfaces. This model is
-now our single best retriever overall, edging out even the reranked hybrid (0.8818). We saw
-mild overfitting: train-claim nDCG@10 reached 0.9463, 0.064 above val's 0.8820, detected by
-directly comparing the two post-training. 3 epochs over 440 examples is enough to start
-memorizing; fewer epochs or more training claims would likely narrow the gap.
+They helped in this comparison, but the comparison changes two things at once. Training with
+hard negatives mined with our Task 1 BM25 system (the top 5 non-gold docs in its top 30; the
+Task 2 dense candidates queued behind them are only reached if 26+ of those 30 are gold)
+reached val nDCG@10=0.8820 versus 0.8589 for random negatives (+0.023), but each hard-negative
+training example carries 5 explicit negatives (`N_HARD_NEG`) while each random-negative
+example carries 1 (both runs also use the other examples in the batch as negatives). Part of
+the gain may therefore come from the extra negatives rather than their hardness; a random run
+with 5 negatives per example would separate the two, and we did not run one. A likely reason
+hardness helps is that it forces the model to separate topically-similar-but-wrong abstracts,
+which random sampling rarely surfaces. This model is now our best retriever overall, tied with
+the reranked hybrid (0.8820 vs 0.8818). We saw mild overfitting: train-claim nDCG@10 reached
+0.9463, 0.064 above val's 0.8820, detected by directly comparing the two post-training. 3
+epochs over 440 examples is enough to start memorizing; fewer epochs or more training claims
+would likely narrow the gap.
 
 ## Q4. Fraction of validation verification errors that are retrieval_miss
 
-3 of 68 validation verification errors (4.4%) are tagged `retrieval_miss`. The large
-majority of errors happen downstream of retrieval — in the NLI classification step itself
-(`numerical`: 19, `entity_mismatch`: 18, `other`: 13, `needs_multiple_docs`: 11,
-`negation`: 4) — confirming that our best retriever (fine-tuned hard-negative bi-encoder,
-val nDCG@10=0.8820) is not the bottleneck; claim verification is.
+3 of 68 validation verification errors (4.4%) are tagged `retrieval_miss`: none of the
+claim's gold docs is in the retriever's top 10. The other tags come from simple rules in
+`categorize_error` (`code/task5_verify.py`), tried in this order, and are coarser than their
+names: `needs_multiple_docs` (11) means the claim has 2+ gold docs and the predicted doc set
+differs; `negation` (4) means a gold doc was predicted with the wrong label; `numerical` (19)
+only means the claim text contains a digit and no earlier rule matched, not that a number
+caused the error; `entity_mismatch` (18) means the claim has no digit and docs were predicted,
+but not exactly the gold ones (a wrong or an extra doc); `other` (13) is the rest. Counted from
+`predictions/t5_val_errors.csv` and `predictions/t5_val_verification.csv`, 23 of the 68 errors
+are claims with gold evidence for which no doc passed the confidence checks, so nothing was
+predicted: 7 of the 19 `numerical`, 12 of the 13 `other`, 2 `needs_multiple_docs` and 2
+`retrieval_miss`. False positives on claims with no gold evidence also land in `numerical` or
+`other`. So the large majority of errors happen downstream of retrieval, in the verification
+step, which suggests that our best retriever (fine-tuned hard-negative bi-encoder, val
+nDCG@10=0.8820) is not the bottleneck; claim verification is.
 
 ## Q5. Single next change
 
 I'd augment NLI fine-tuning with synthetic contrastive examples that swap numbers and named
 entities in gold evidence sentences to create "same topic, wrong number/entity" hard
-negatives. `numerical` and `entity_mismatch` are the two largest error categories (19+18 =
-54% of all 68 validation errors), meaning the model currently treats "same topic" as good
-enough evidence for entailment/contradiction without checking that the specific number or
-entity actually matches the claim. Targeted contrastive fine-tuning directly attacks that
-exact failure mode instead of general-purpose NLI data, where such perturbations are rare.
+negatives. The error tags cannot show how often a wrong number or entity is really the cause:
+`numerical` and `entity_mismatch` (19+18 of the 68 errors) only record that the claim has a
+digit, or that the predicted docs differ from the gold ones (Q4). So this change rests on a
+guess that should be checked by reading those errors, not on the counts. If the guess holds,
+targeted contrastive fine-tuning attacks that failure mode directly, unlike general-purpose NLI
+data, where such perturbations are rare. The counts point more clearly at abstention: 23 of
+the 68 errors are claims with gold evidence where nothing was predicted, so the neutral margin
+(0.15, not tuned; the threshold was) is the other change worth trying.

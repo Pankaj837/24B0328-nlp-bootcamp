@@ -144,6 +144,21 @@ def test_verification_files_are_valid_and_match_the_summary():
     assert {c: cats.count(c) for c in set(cats)} == meta["error_category_counts"] and len(cats) == meta["n_val_errors"]
 
 
+def test_the_report_counts_the_abstentions_right():
+    with open(os.path.join(PRED, "t5_val_verification.csv"), encoding="utf-8", newline="") as f:
+        predicted = {int(r["claim_id"]) for r in csv.DictReader(f)}
+    with open(os.path.join(PRED, "t5_val_errors.csv"), encoding="utf-8", newline="") as f:
+        errors = [(int(r["claim_id"]), r["category"]) for r in csv.DictReader(f)]
+    total = {c: sum(cat == c for _, cat in errors) for _, c in errors}
+    none = {c: sum(cat == c and cid not in predicted for cid, cat in errors) for c in total}
+    text = " ".join(open(os.path.join(ROOT, "report.md"), encoding="utf-8").read().split())
+    assert f"{sum(none.values())} of the {len(errors)} errors" in text
+    for cat in ("numerical", "other"):
+        assert f"{none[cat]} of the {total[cat]} `{cat}`" in text
+    for cat in ("needs_multiple_docs", "retrieval_miss"):
+        assert f"{none[cat]} `{cat}`" in text
+
+
 def test_the_readme_shows_the_saved_scores():
     r = _json("results.json")
     text = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
