@@ -26,7 +26,7 @@ def load_corpus():
 def load_claims(split):
     """split in {"train", "val", "eval"}. Returns list of dicts with normalized fields.
 
-    train/val claims have "evidence": {doc_id(str in file, int here): [{"sentences":[...], "label":...}]}
+    train/val claims have "evidence": [{"doc_id": ..., "sentences": [...], "label": ...}] (doc_id an int here)
     eval claims only have id + claim text.
     """
     path = os.path.join(DATA_DIR, f"{split}_claims.jsonl")

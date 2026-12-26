@@ -33,5 +33,7 @@ results.json   the main metrics
 report.md      written answers
 ```
 
-`code/README.md` lists the exact package versions and the command for each task. The SciFact data is not
-included; download it from the official SciFact release into `data/`.
+`code/README.md` lists the exact package versions and the command for each task. The data is not
+included: it came with the bootcamp (`corpus.jsonl` and `train/val/eval_claims.jsonl`, the bootcamp's own split of
+SciFact, with evidence as a list of `{doc_id, sentences, label}`). Put those files in `data/`. The official SciFact
+release uses other file names, splits and evidence format, so it does not work here as it is.
