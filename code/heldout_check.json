@@ -1,0 +1,189 @@
+{
+  "note": "after the submission; no setting was chosen on these numbers",
+  "systems": {
+    "bm25": {
+      "val": {
+        "ndcg10": 0.8419125933294742,
+        "claims": 106,
+        "gold_seen_in_training": 0.8359631650233957,
+        "n_seen": 61,
+        "gold_not_seen": 0.8499773739221582,
+        "n_not_seen": 45
+      },
+      "eval": {
+        "ndcg10": 0.8116180078336779,
+        "claims": 188,
+        "gold_seen_in_training": 0.8093276210187662,
+        "n_seen": 94,
+        "gold_not_seen": 0.8139083946485893,
+        "n_not_seen": 94
+      }
+    },
+    "general": {
+      "val": {
+        "ndcg10": 0.8295501822683728,
+        "claims": 106,
+        "gold_seen_in_training": 0.7798577993857695,
+        "n_seen": 61,
+        "gold_not_seen": 0.8969109679536796,
+        "n_not_seen": 45
+      },
+      "eval": {
+        "ndcg10": 0.799554011237873,
+        "claims": 188,
+        "gold_seen_in_training": 0.8188866260760501,
+        "n_seen": 94,
+        "gold_not_seen": 0.7802213963996959,
+        "n_not_seen": 94
+      }
+    },
+    "scientific": {
+      "val": {
+        "ndcg10": 0.6930201854572584,
+        "claims": 106,
+        "gold_seen_in_training": 0.6458551727015193,
+        "n_seen": 61,
+        "gold_not_seen": 0.7569549805261491,
+        "n_not_seen": 45
+      },
+      "eval": {
+        "ndcg10": 0.575338348144566,
+        "claims": 188,
+        "gold_seen_in_training": 0.5937052345472595,
+        "n_seen": 94,
+        "gold_not_seen": 0.5569714617418725,
+        "n_not_seen": 94
+      }
+    },
+    "hybrid": {
+      "val": {
+        "ndcg10": 0.8717909477625513,
+        "claims": 106,
+        "gold_seen_in_training": 0.8253115426931095,
+        "n_seen": 61,
+        "gold_not_seen": 0.93479636352335,
+        "n_not_seen": 45
+      },
+      "eval": {
+        "ndcg10": 0.8701808424748777,
+        "claims": 188,
+        "gold_seen_in_training": 0.8953991029782852,
+        "n_seen": 94,
+        "gold_not_seen": 0.8449625819714703,
+        "n_not_seen": 94
+      }
+    },
+    "rerank": {
+      "val": {
+        "ndcg10": 0.8817641589278302,
+        "claims": 106,
+        "gold_seen_in_training": 0.8588858424478514,
+        "n_seen": 61,
+        "gold_not_seen": 0.9127769879340238,
+        "n_not_seen": 45
+      },
+      "eval": {
+        "ndcg10": 0.8709663675475524,
+        "claims": 188,
+        "gold_seen_in_training": 0.8950405057038524,
+        "n_seen": 94,
+        "gold_not_seen": 0.8468922293912522,
+        "n_not_seen": 94
+      }
+    },
+    "ft_random": {
+      "val": {
+        "ndcg10": 0.8589289202752579,
+        "claims": 106,
+        "gold_seen_in_training": 0.8380637622459299,
+        "n_seen": 61,
+        "gold_not_seen": 0.8872128011594583,
+        "n_not_seen": 45
+      },
+      "eval": {
+        "ndcg10": 0.8108846661876863,
+        "claims": 188,
+        "gold_seen_in_training": 0.8496762682838366,
+        "n_seen": 94,
+        "gold_not_seen": 0.772093064091536,
+        "n_not_seen": 94
+      }
+    },
+    "ft_hard": {
+      "val": {
+        "ndcg10": 0.8820381515937482,
+        "claims": 106,
+        "gold_seen_in_training": 0.8887389851344074,
+        "n_seen": 61,
+        "gold_not_seen": 0.8729547994608547,
+        "n_not_seen": 45
+      },
+      "eval": {
+        "ndcg10": 0.8525765920891402,
+        "claims": 188,
+        "gold_seen_in_training": 0.9095315591179581,
+        "n_seen": 94,
+        "gold_not_seen": 0.7956216250603222,
+        "n_not_seen": 94
+      }
+    }
+  },
+  "differences": {
+    "ft_hard - ft_random": {
+      "val": [
+        0.023109231318490266,
+        -0.006603853549242366,
+        0.0535746978406196
+      ],
+      "eval": [
+        0.04169192590145391,
+        0.01779580239085267,
+        0.06637863331751576
+      ]
+    },
+    "hybrid - bm25": {
+      "val": [
+        0.029878354433077126,
+        -0.0051240614921020475,
+        0.06969543355925614
+      ],
+      "eval": [
+        0.05856283464119994,
+        0.028409656278399337,
+        0.09041526956413135
+      ]
+    },
+    "rerank - hybrid": {
+      "val": [
+        0.009973211165278986,
+        -0.025015493143797116,
+        0.04540505606848094
+      ],
+      "eval": [
+        0.0007855250726745405,
+        -0.025174203454244124,
+        0.026250383977371925
+      ]
+    },
+    "ft_hard - rerank": {
+      "val": [
+        0.0002739926659180274,
+        -0.040368184414625634,
+        0.04108586791597172
+      ],
+      "eval": [
+        -0.018389775458412097,
+        -0.05468487421310929,
+        0.017372143787217277
+      ]
+    }
+  },
+  "verification_eval": {
+    "tp": 109,
+    "fp": 87,
+    "fn": 100,
+    "precision": 0.5561224489795918,
+    "recall": 0.5215311004784688,
+    "f1": 0.5382716049382716
+  }
+}

@@ -1,8 +1,8 @@
 """Task 5 - Claim Verification & Error Analysis.
 
 1. Picks the overall best retriever (highest val nDCG@10 across all runs built in Tasks 1-4).
-2. For each claim's top-N retrieved docs, scores (sentence, claim) pairs with a zero-shot NLI
-   model, aggregates to a per-doc SUPPORT/CONTRADICT/neutral verdict, tunes a confidence
+2. For each claim's top-N retrieved docs, scores (sentence, claim) pairs with an NLI model
+   (fine-tuned on the training claims first, see build_nli_finetune_examples), aggregates to a per-doc SUPPORT/CONTRADICT/neutral verdict, tunes a confidence
    threshold on val (claim,doc,label) F1, and emits up to 3 (doc,label) rows per claim.
 3. On validation claims, tags every claim whose predicted (doc,label) set doesn't exactly match
    gold with one rule-based error category.
