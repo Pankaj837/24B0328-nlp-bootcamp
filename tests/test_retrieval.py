@@ -166,3 +166,101 @@ def test_the_readme_shows_the_saved_scores():
                   r["task3"]["val_ndcg10_hybrid"], r["task3"]["val_ndcg10_rerank"], r["task4"]["val_ndcg10_random_negatives"],
                   r["task4"]["val_ndcg10_hard_negatives"], r["task5"]["val_f1"]):
         assert f"{value:.3f}" in text
+
+
+# ---------------------------------------------------------------- cut-offs and rules
+def test_recall_and_mrr_stop_at_k():
+    assert recall_at_k([9, 9, 1], {1}, k=2) == 0.0
+    assert mrr([9, 9, 1], {1}, k=2) == 0.0
+    assert ndcg_at_k([1] + [99] * 9, set(range(1, 21))) == pytest.approx(1 / sum(1 / math.log2(i + 1) for i in range(1, 11)))
+
+
+def test_error_tags_follow_the_rules_in_order(task5):
+    cat = task5.categorize_error
+    claim = {"claim": "Drug X lowers blood pressure.", "gold": {1: "SUPPORT"}}
+    assert cat(claim, [], [7, 8]) == "retrieval_miss"
+    assert cat({"claim": "c", "gold": {1: "SUPPORT", 2: "SUPPORT"}}, [(1, "SUPPORT")], [1, 2]) == "needs_multiple_docs"
+    assert cat(claim, [(1, "CONTRADICT")], [1]) == "negation"
+    assert cat({"claim": "Dose of 5 mg works.", "gold": {1: "SUPPORT"}}, [], [1]) == "numerical"
+    assert cat(claim, [(3, "SUPPORT")], [1, 3]) == "entity_mismatch"
+    assert cat(claim, [], [1]) == "other"
+
+
+class FakeScorer:
+    """(entail, contra, neutral) per sentence from a table, so the verdict rules can be checked by hand."""
+    def __init__(self, table):
+        self.table = table
+
+    def score_pairs(self, premises, hypotheses):
+        import numpy as np
+        rows = [self.table[p] for p in premises]
+        return tuple(np.array([r[i] for r in rows]) for i in range(3))
+
+
+def test_doc_verdict_needs_a_margin_over_neutral(task5, monkeypatch):
+    import numpy as np
+    monkeypatch.setattr(task5, "np", np)
+    doc = lambda s: {"abstract": [s], "text": s}   # noqa: E731
+    table = {"clear": (0.80, 0.05, 0.15), "close": (0.55, 0.05, 0.42), "against": (0.10, 0.70, 0.20)}
+    s = FakeScorer(table)
+    assert task5.doc_level_verdict(s, "claim", doc("clear")) == ("SUPPORT", pytest.approx(0.80))
+    assert task5.doc_level_verdict(s, "claim", doc("close")) == (None, 0.0)       # 0.55 - 0.42 < 0.15
+    assert task5.doc_level_verdict(s, "claim", doc("against"))[0] == "CONTRADICT"
+
+
+def test_predictions_keep_the_three_most_confident_above_the_threshold(task5, monkeypatch):
+    conf = {1: 0.9, 2: 0.5, 3: 0.8, 4: 0.7, 5: 0.95, 6: 0.65}
+    monkeypatch.setattr(task5, "doc_level_verdict", lambda scorer, text, doc: ("SUPPORT", conf[doc["id"]]))
+    corpus = {d: {"id": d} for d in conf}
+    out = task5.predict_claims(None, corpus, [{"id": 7, "claim": "c"}], {7: [1, 2, 3, 4, 5, 6, 99]}, threshold=0.6)
+    assert out[7] == [(5, "SUPPORT"), (1, "SUPPORT"), (3, "SUPPORT")]
+    few = task5.predict_claims(None, corpus, [{"id": 7, "claim": "c"}], {7: [2, 6]}, threshold=0.6)
+    assert few[7] == [(6, "SUPPORT")]
+
+
+def test_the_most_relevant_sentences_come_first(task5):
+    sents = ["nothing here at all", "aspirin reduces stroke risk", "aspirin is a drug", "weather report"]
+    assert task5.claim_relevant_sentences("Aspirin reduces stroke risk", sents, top_n=2) == [sents[1], sents[2]]
+
+
+@pytest.fixture()
+def task3(monkeypatch):
+    for name in ("torch", "rank_bm25", "sentence_transformers"):
+        monkeypatch.setitem(sys.modules, name, MagicMock())
+    monkeypatch.delitem(sys.modules, "task3_hybrid_rerank", raising=False)
+    import task3_hybrid_rerank
+    yield task3_hybrid_rerank
+    sys.modules.pop("task3_hybrid_rerank", None)
+
+
+def test_fusion_by_hand(task3):
+    import numpy as np
+    bm, de = {1: np.array([3.0, 1.0, 2.0])}, {1: np.array([0.1, 0.9, 0.5])}
+    np.testing.assert_allclose(task3.minmax(np.array([2.0, 4.0, 3.0])), [0.0, 1.0, 0.5])
+    np.testing.assert_allclose(task3.minmax(np.array([5.0, 5.0])), [0.0, 0.0])
+    # ranks: BM25 (1, 3, 2), dense (3, 1, 2)
+    np.testing.assert_allclose(task3.rrf_fuse(bm, de, [10, 11, 12], k_rrf=60)[1],
+                               [1 / 61 + 1 / 63, 1 / 63 + 1 / 61, 2 / 62])
+    np.testing.assert_allclose(task3.weighted_fuse(bm, de, 0.3)[1], 0.3 * np.array([1.0, 0.0, 0.5]) + 0.7 * np.array([0.0, 1.0, 0.5]))
+
+
+def test_hard_negatives_never_include_gold_and_keep_bm25_first(monkeypatch):
+    for name in ("torch", "torch.utils", "torch.utils.data", "rank_bm25", "sentence_transformers"):
+        monkeypatch.setitem(sys.modules, name, MagicMock())
+    monkeypatch.delitem(sys.modules, "task4_finetune", raising=False)
+    import task4_finetune
+    try:
+        assert task4_finetune.hard_negative_pool([5, 1, 6, 7], [8, 6, 2, 9], {1, 2}) == [5, 6, 7, 8, 9]
+    finally:
+        sys.modules.pop("task4_finetune", None)
+
+
+def test_the_readme_shows_the_heldout_check():
+    h = _json("code", "heldout_check.json")
+    text = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
+    for v in h["systems"].values():
+        for key in (v["val"]["ndcg10"], v["eval"]["ndcg10"], v["eval"]["gold_not_seen"]):
+            assert f"{key:.3f}" in text
+    assert f"F1 {h['verification_eval']['f1']:.3f}" in text
+    for name in ("ft_hard - ft_random", "hybrid - bm25", "rerank - hybrid"):
+        assert f"{h['differences'][name]['val'][0]:+.3f}" in text

@@ -6,8 +6,8 @@ Fine-tunes `all-MiniLM-L6-v2` on train_claims twice with MultipleNegativesRankin
       come after them in the pool, so they are only used if 26+ of BM25's top 30 are gold)
 
 Writes predictions/t4_random.trec and predictions/t4_hard.trec (eval claims), and records
-val nDCG@10 for both into results.json (watches for overfitting via a held-out check against
-the BM25/dense baselines, reported in report.md Q3).
+val nDCG@10 for both into results.json, and compares train-claim with val nDCG@10 to look for overfitting
+(report.md Q3).
 
 Usage: python code/task4_finetune.py   (run inside the `scifact` conda env)
 """
@@ -73,6 +73,12 @@ def build_random_negative_examples(train_claims, corpus, doc_ids):
     return examples
 
 
+def hard_negative_pool(bm25_top, dense_top, gold):
+    """BM25 candidates first, then dense ones, without gold docs and without repeats, in that order."""
+    seen = set()
+    return [d for d in bm25_top + dense_top if d not in gold and not (d in seen or seen.add(d))]
+
+
 def build_hard_negative_examples(train_claims, corpus, doc_ids, bm25, dense_model, doc_emb):
     """Every example gets EXACTLY N_HARD_NEG negatives (padded with random non-gold docs if the
     mined pool is short). sentence-transformers' legacy fit() converts the whole InputExample
@@ -91,9 +97,7 @@ def build_hard_negative_examples(train_claims, corpus, doc_ids, bm25, dense_mode
         q_emb = dense_model.encode([c["claim"]], convert_to_numpy=True, normalize_embeddings=True)[0]
         dense_scores = doc_emb @ q_emb
         dense_top = [doc_ids[i] for i in np.argsort(-dense_scores)[:30]]
-        hard_pool = [d for d in (bm25_top + dense_top) if d not in gold]
-        seen = set()
-        hard_pool_unique = [d for d in hard_pool if not (d in seen or seen.add(d))]
+        hard_pool_unique = hard_negative_pool(bm25_top, dense_top, gold)
         for g in gold:
             if g not in corpus:
                 continue

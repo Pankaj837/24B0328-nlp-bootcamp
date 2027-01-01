@@ -40,6 +40,9 @@ conda run -n scifact python code/task4_finetune.py
 conda run -n scifact python code/task5_verify.py
 ```
 
+After the submission: `python code/heldout_check.py PATH/TO/scifact/data` scores the committed runs against the public
+SciFact labels (no GPU, models or bootcamp data needed; see the README's "Held-out check").
+
 Run them in order — each later task reads cache files (`code/task*_cache.json`,
 `code/task1_bm25_params.json`) written by the earlier ones.
 
